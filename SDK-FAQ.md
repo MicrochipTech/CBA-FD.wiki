@@ -1,7 +1,11 @@
 This is the FAQ for the CBA-FD SDK. Please note it targets C/C++ language, but using the interface library is similar in most programming languages. Please note that every function may return an error code which is defined in the SDK. The following examples do not verify status codes due to reasons of simplicity.
 
 ***
-TOC
+- [How to get a list of connected devices?](#how-to-get-a-list-of-connected-devices-)
+- [How to open a device?](#how-to-open-a-device-)
+- [How to initialize the CAN bus?](#how-to-initialize-the-can-bus-)
+- [How set a non standard bit-rate or modify the sample point](#how-set-a-non-standard-bit-rate-or-modify-the-sample-point)
+- [How to receive messages](#how-to-receive-messages)
 ***
 
 # How to get a list of connected devices?
@@ -70,6 +74,63 @@ If the device is configured to `CAN_MODE_CLASSIC` no FD frames can be sent or re
 
 ***
 
-# How set a non standard bit-rate or modify the sample point
+# How set a non standard bit-rate or modify the sample point?
 
 As an advanced topic please have a look at the SDK function `CAN_SetBitTiming`. The description of the settings can be retrieved from [ATSAMV71 datasheet](https://www.microchip.com/en-us/product/ATSAMV71Q21#document-table). The clock rate of the CAN peripheral is 40MHz.
+
+***
+
+# How to receive messages?
+
+All messages are received by the user callback. To decode these messages properly the fields of the incoming message has to be inspected.
+
+    void userCallback(const mba_message_t* message, void* user_data)
+    {
+        if(message->messageType == MBA_CAN)
+        {
+            if (message->command == CAN_MSG_RX)
+            {
+                // This is a CAN frame received from the bus
+
+                // Convert data into frame structure
+                auto frame = reinterpret_cast<const CanFrame*>(message->data);
+
+                // Pass the frame to application logic
+                // ...
+            }
+            else if (message->command == CAN_MSG_TX)
+            {
+                // This is a CAN frame we have sent to the bus
+
+                // Convert data into frame structure
+                auto frame = reinterpret_cast<const CanFrame*>(message->data);
+
+                // Pass the frame to application logic
+                // ...
+            }
+            else if (message->command == CAN_MSG_ERR)
+            {
+                // An error was detected on the bus
+
+                // Convert data into frame structure
+                auto error = reinterpret_cast<const CanError*>(message->data);
+
+                // Pass the frame to application logic
+                // ...
+            }
+            else
+            {
+                // Handle other command types or discard message
+                // See SDK header enum CAN_MSG for other options
+            }
+        }
+        else if(message->messageType == MBA_CORE)
+        {
+            // See SDK header enum MBA_CORE for other options
+            // It's possible to handle reconnect, get the firmware version, USB error codes, etc.
+        }
+        else
+        {
+            // Handle other message types or discard message
+        }
+    }    
